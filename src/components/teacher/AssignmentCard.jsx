@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Copy, Pencil, Trash2, ChevronDown, ChevronUp, Link2, Users, Clock, Check, Star, CopyPlus, GripVertical, Eye, Ban } from "lucide-react";
 import SubmissionViewer from "./SubmissionViewer";
 import StudentPreviewDialog from "./StudentPreviewDialog";
+import { publishStatus } from "./PublishControl";
 
 export default function AssignmentCard({ assignment, ungradedCount = 0, onGraded, dragHandleProps, onEdit, onDelete, onToggleActive, onToggleGrading, onToggleFeatured, onDuplicate, onToggleShowAnswerKey }) {
   const [expanded, setExpanded] = useState(false);
@@ -39,8 +40,13 @@ export default function AssignmentCard({ assignment, ungradedCount = 0, onGraded
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <h3 className="text-lg font-semibold">{assignment.title}</h3>
-                <Badge variant={assignment.is_active ? "default" : "secondary"}>
-                  {assignment.is_active ? "Active" : "Inactive"}
+                {(assignment.section_ids || []).length > 0 && (
+                  <Badge variant="outline">
+                    {assignment.section_ids.length === 1 ? "1 section only" : `${assignment.section_ids.length} sections only`}
+                  </Badge>
+                )}
+                <Badge variant={publishStatus(assignment).variant} className={publishStatus(assignment).scheduled ? "border-sky-300 text-sky-700" : undefined}>
+                  {publishStatus(assignment).label}
                 </Badge>
                 {assignment.grading_skipped ? (
                   <Badge variant="outline" className="text-slate-500">Not grading this</Badge>

@@ -8,6 +8,7 @@ import {
 } from '../_shared/teacherAuth.ts';
 import { buildWorkItems } from '../_shared/workItems.ts';
 import { fetchOverridesByWorkId, resolveDueDates } from '../_shared/sectionDueDates.ts';
+import { inAudience } from '../_shared/sectionAudience.ts';
 
 // Courses and rosters exist purely so the teacher can see who has NOT turned
 // work in. Nothing here is student-facing - every action is teacher-only.
@@ -674,8 +675,8 @@ Deno.serve(async (req) => {
 
       const [rosterRes, assignments, problems, projects, loopAssignments, units] = await Promise.all([
         admin.from('roster_students').select('*').eq('course_id', course_id).order('student_name', { ascending: true }),
-        admin.from('assignments').select('id, title, due_date, course_id, unit_id, sort_order, questions').eq('course_id', course_id).eq('is_active', true),
-        admin.from('coding_problems').select('id, title, due_date, course_id, unit_id, sort_order, points_possible').eq('course_id', course_id).eq('is_active', true),
+        admin.from('assignments').select('id, title, due_date, course_id, unit_id, sort_order, questions, section_ids').eq('course_id', course_id).eq('is_active', true),
+        admin.from('coding_problems').select('id, title, due_date, course_id, unit_id, sort_order, points_possible, section_ids').eq('course_id', course_id).eq('is_active', true),
         admin.from('projects').select('id, title, due_date, course_id, unit_id, sort_order, parts, questions, points_possible, kind').eq('course_id', course_id).eq('is_active', true),
         admin.from('loop_assignments').select('id, title, due_date, course_id, unit_id, sort_order, target_score').eq('course_id', course_id).eq('is_active', true),
         admin.from('units').select('id, course_id, name, position').eq('course_id', course_id),
@@ -752,8 +753,9 @@ Deno.serve(async (req) => {
           ...r,
           has_signed_in: seenEmails.has((r.email || '').toLowerCase()),
           items: buildWorkItems(
-            resolveDueDates(activeAssignments, assignmentOverrides, forThisRow),
-            resolveDueDates(activeProblems, problemOverrides, forThisRow),
+            // Block-limited work is not outstanding for a student outside those blocks.
+            resolveDueDates(activeAssignments.filter((a: Record<string, any>) => inAudience(a, r.section_id ?? null)), assignmentOverrides, forThisRow),
+            resolveDueDates(activeProblems.filter((p: Record<string, any>) => inAudience(p, r.section_id ?? null)), problemOverrides, forThisRow),
             resolveDueDates(activeProjects, projectOverrides, forThisRow),
             subsForRow(r),
             activeLoopAssignments,

@@ -10,6 +10,7 @@ import { a11yDarkEditorTheme } from "@/lib/codeEditorThemes";
 import ReactMarkdown from "react-markdown";
 import { googleDocEmbedUrl } from "@/lib/googleDoc";
 import SampleOutputs from "@/components/SampleOutputs";
+import { QuestionPrompt } from "@/components/exam/QuestionPanel";
 import SketchWorkspace from "@/components/SketchWorkspace";
 import CodeFontSizeControl from "@/components/CodeFontSizeControl";
 import { useCodeFontSize } from "@/lib/useCodeFontSize";
@@ -295,25 +296,19 @@ function FrqPreview({ assignment }) {
             <p className="font-medium">{q.title}</p>
             <span className="text-xs text-muted-foreground">{q.max_score ?? 9} pts</span>
           </div>
-          {q.prompt_html ? (
-            <div
-              className="prose prose-sm max-w-none quill-render"
-              dangerouslySetInnerHTML={{ __html: q.prompt_html }}
-            />
-          ) : (
-            <p className="text-sm whitespace-pre-wrap">{q.prompt}</p>
-          )}
+          {/* The exam page's own renderer, so image/PDF questions show here too. */}
+          <QuestionPrompt question={q} sessionKeyPrefix="teacher-preview" />
           {(q.parts || []).map((p, pi) => (
             <div key={p.id || pi} className="border-l-2 pl-3 ml-1 mt-2">
-              <p className="text-sm font-medium">{p.label || `Part ${pi + 1}`}</p>
+              <p className="text-sm font-medium">{p.label ? `Part ${p.label.toUpperCase()}` : `Part ${pi + 1}`}</p>
               {p.prompt_html ? (
                 <div
                   className="prose prose-sm max-w-none quill-render"
                   dangerouslySetInnerHTML={{ __html: p.prompt_html }}
                 />
-              ) : (
+              ) : p.prompt ? (
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">{p.prompt}</p>
-              )}
+              ) : null}
             </div>
           ))}
         </div>

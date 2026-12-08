@@ -1,6 +1,6 @@
 import { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-// A coding problem can be limited to some of its course's sections (blocks),
+// A coding problem or FRQ assignment can be limited to some of its course's sections (blocks),
 // e.g. a different quiz per block. `section_ids` empty means everyone.
 //
 // Fails closed: a restricted problem is invisible to anyone we cannot place

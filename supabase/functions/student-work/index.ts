@@ -3,6 +3,7 @@ import { createAdminClient } from '../_shared/teacherAuth.ts';
 import { getStudentFromRequest } from '../_shared/studentAuth.ts';
 import { buildWorkItems } from '../_shared/workItems.ts';
 import { fetchOverridesByWorkId, resolveDueDates } from '../_shared/sectionDueDates.ts';
+import { inAudience } from '../_shared/sectionAudience.ts';
 
 // Powers the signed-in student dashboard: everything assigned to this student,
 // across all three kinds of work, each with where they stand on it.
@@ -62,8 +63,8 @@ Deno.serve(async (req) => {
     const visibleToMe = (courseId: string | null) => courseId === null || myCourseIds.includes(courseId);
 
     const [assignments, problems, projects, loopAssignments, subs, units, courses, notes] = await Promise.all([
-      admin.from('assignments').select('id, title, due_date, course_id, unit_id, sort_order, questions').eq('is_active', true),
-      admin.from('coding_problems').select('id, title, due_date, course_id, unit_id, sort_order, points_possible').eq('is_active', true),
+      admin.from('assignments').select('id, title, due_date, course_id, unit_id, sort_order, questions, section_ids').eq('is_active', true),
+      admin.from('coding_problems').select('id, title, due_date, course_id, unit_id, sort_order, points_possible, section_ids').eq('is_active', true),
       admin.from('projects').select('id, title, due_date, course_id, unit_id, sort_order, parts, questions, points_possible, kind').eq('is_active', true),
       admin.from('loop_assignments').select('id, title, due_date, course_id, unit_id, sort_order, target_score').eq('is_active', true),
       // Same reason as courses/index.ts: this builds statuses, not detail
@@ -89,8 +90,13 @@ Deno.serve(async (req) => {
       if (r.error) return json({ error: r.error.message }, 500);
     }
 
-    const visibleAssignments = (assignments.data || []).filter((a: Record<string, any>) => visibleToMe(a.course_id ?? null));
-    const visibleProblems = (problems.data || []).filter((p: Record<string, any>) => visibleToMe(p.course_id ?? null));
+    // Work limited to some blocks (section_ids) only lists for students in them.
+    const visibleAssignments = (assignments.data || []).filter(
+      (a: Record<string, any>) => visibleToMe(a.course_id ?? null) && inAudience(a, sectionForRow(a))
+    );
+    const visibleProblems = (problems.data || []).filter(
+      (p: Record<string, any>) => visibleToMe(p.course_id ?? null) && inAudience(p, sectionForRow(p))
+    );
     const visibleProjects = (projects.data || []).filter((pr: Record<string, any>) => visibleToMe(pr.course_id ?? null));
     // Standalone (course_id null) or on a course this student's roster is on -
     // same visibleToMe rule as everything else here.

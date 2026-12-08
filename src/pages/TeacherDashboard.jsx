@@ -334,7 +334,8 @@ export default function TeacherDashboard() {
   };
 
   const handleToggleActive = async (assignment) => {
-    await base44.entities.Assignment.update(assignment.id, { is_active: !assignment.is_active });
+    // Turning it on or off by hand replaces any scheduled go-live time.
+    await base44.entities.Assignment.update(assignment.id, { is_active: !assignment.is_active, publish_at: null });
     loadAssignments();
   };
 
@@ -354,6 +355,7 @@ export default function TeacherDashboard() {
       ...data,
       title: `${assignment.title} (Copy)`,
       is_active: false,
+      publish_at: null,
       sort_order: nextTopSortOrder(data.course_id, data.unit_id),
     });
     loadAssignments();
@@ -397,7 +399,8 @@ export default function TeacherDashboard() {
   };
 
   const handleToggleCodingActive = async (problem) => {
-    await base44.entities.CodingProblem.update(problem.id, { is_active: !problem.is_active });
+    // Turning it on or off by hand replaces any scheduled go-live time.
+    await base44.entities.CodingProblem.update(problem.id, { is_active: !problem.is_active, publish_at: null });
     loadCodingProblems();
   };
 
@@ -473,6 +476,7 @@ export default function TeacherDashboard() {
       ...data,
       title: `${problem.title} (Copy)`,
       is_active: false,
+      publish_at: null,
       sort_order: nextTopSortOrder(data.course_id, data.unit_id),
       // A fresh copy has no students, nothing graded, and no answer key that
       // has been reviewed for this specific copy - releasing was a decision
@@ -505,7 +509,8 @@ export default function TeacherDashboard() {
   };
 
   const handleToggleProjectActive = async (project) => {
-    await base44.entities.Project.update(project.id, { is_active: !project.is_active });
+    // Turning it on or off by hand replaces any scheduled go-live time.
+    await base44.entities.Project.update(project.id, { is_active: !project.is_active, publish_at: null });
     loadProjects();
   };
 
@@ -572,6 +577,7 @@ export default function TeacherDashboard() {
       ...data,
       title: `${project.title} (Copy)`,
       is_active: false,
+      publish_at: null,
       sort_order: nextTopSortOrder(data.course_id, data.unit_id),
     });
     loadProjects();

@@ -62,14 +62,18 @@ export async function propagateToLinkedCourses(
     // students the instant it is created (with due dates and settings they
     // never chose) would be a surprise, not a convenience.
     const liveFlagOverride =
-      table === 'notes' ? { is_published: false } : 'is_active' in rest ? { is_active: false } : {};
+      table === 'notes'
+        ? { is_published: false }
+        : 'is_active' in rest
+        ? { is_active: false, ...('publish_at' in rest ? { publish_at: null } : {}) }
+        : {};
     for (const link of links) {
       try {
         const targetUnitId = await findOrCreateUnit(admin, link.target_course_id, sourceUnitName);
         const insertRow: Record<string, any> = { ...rest, ...liveFlagOverride, course_id: link.target_course_id };
         insertRow.unit_id = targetUnitId;
         // Section ids belong to the source course.
-        if (table === 'coding_problems') insertRow.section_ids = [];
+        if (table === 'coding_problems' || table === 'assignments') insertRow.section_ids = [];
         const { error: copyErr } = await admin.from(table).insert(insertRow);
         if (copyErr) {
           // Not re-thrown - see the function doc comment - but still worth a

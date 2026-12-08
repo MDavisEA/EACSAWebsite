@@ -122,6 +122,20 @@ pattern under `src/components/teacher/`.
 - **FRQ practice**: teacher creates assignments with questions/parts, students
   take them (`/student` -> `/exam`), teacher grades, students check scores by
   access code (`/my-score`)
+  - An FRQ can be limited to some blocks (`assignments.section_ids`, migration
+    0048), enforced with the same `_shared/sectionAudience.ts` as coding
+    problems (examGet - which lets the owning teacher through for Preview -
+    listFeatured, startFresh, student-work, rosterWithStatus).
+  - Answer keys: `answer_key_code` (per question/part) is typed in
+    `exam/JavaCodeArea.jsx`, the same colored editor students answer in;
+    `lib/answerKey.js`'s `answerKeyHtml()` folds it, highlighted, in front of
+    the `answer_key_html` notes for every viewer. **`stripAnswerKeys` in
+    `assignments/index.ts` must strip it too** - add any new key field there.
+- **Scheduled publishing** (migration 0047): FRQ, coding problems and projects
+  have `publish_at`. A pg_cron job (`publish_scheduled_work()`, every minute)
+  sets `is_active` once it passes and clears it, so every existing `is_active`
+  check applies unchanged. Copies (Duplicate, linked courses, copy-to-course)
+  null it out; flipping Active by hand clears it.
 - **Java autograding**: `coding_problems` table + `run-java-tests` Edge
   Function. A problem tests one or more methods; `/code` picks a problem,
   `/code-practice` is the editor with "Run My Tests" + "Submit Final".

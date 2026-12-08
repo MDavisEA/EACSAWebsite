@@ -9,6 +9,7 @@ import {
 import { getStudentFromRequest } from '../_shared/studentAuth.ts';
 import { attachSectionDueDates, fetchOverridesByWorkId, replaceSectionDueDates, resolveDueDates } from '../_shared/sectionDueDates.ts';
 import { propagateToLinkedCourses } from '../_shared/courseLinks.ts';
+import { inAudience, studentSectionId, validSectionIds } from '../_shared/sectionAudience.ts';
 
 // Fields that must NEVER be sent to a student who is actively taking an exam -
 // showing these would just be handing out the answers.
@@ -16,11 +17,13 @@ function stripAnswerKeys(assignment: Record<string, any>) {
   const clean = { ...assignment };
   delete clean.answer_key_url;
   clean.questions = (assignment.questions || []).map((q: Record<string, any>) => {
-    const { answer_key_html, answer_key_image_url, ...restQ } = q;
+    // answer_key_code: a code answer key typed in the code editor (alongside,
+    // not instead of, the formatted answer_key_html notes).
+    const { answer_key_html, answer_key_image_url, answer_key_code, ...restQ } = q;
     return {
       ...restQ,
       parts: (q.parts || []).map((p: Record<string, any>) => {
-        const { answer_key_html: _ak, answer_key_image_url: _aki, ...restP } = p;
+        const { answer_key_html: _ak, answer_key_image_url: _aki, answer_key_code: _akc, ...restP } = p;
         return restP;
       }),
     };
@@ -57,12 +60,25 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message }, 500);
       if (!data) return json({ results: [] });
 
+      // An assignment limited to some blocks (section_ids) is invisible to
+      // anyone we cannot place in one of them - except the teacher who owns
+      // it, whose "Preview as student" reads through this same action.
+      const student = await getStudentFromRequest(req, admin);
+      if ((data.section_ids || []).length > 0) {
+        const sectionId = await studentSectionId(admin, student, data.course_id);
+        if (!inAudience(data, sectionId)) {
+          const teacher = await getTeacherFromRequest(req, admin);
+          if (!teacher || !(await teacherOwnsCourse(admin, teacher.id, data.course_id))) {
+            return json({ results: [] });
+          }
+        }
+      }
+
       // A signed-in student on a block with its own due date sees THAT date,
       // not the assignment's base one. Anonymous/access-code students (no
       // token, or one that fails the school-domain check) fall back to the
       // base due_date unchanged - exactly the pre-existing behavior, since
       // there is no identity here to resolve a section from.
-      const student = await getStudentFromRequest(req, admin);
       let resolved = data;
       if (student && data.course_id) {
         const { data: rosterRow } = await admin
@@ -86,7 +102,20 @@ Deno.serve(async (req) => {
         .eq('featured', true)
         .eq('is_active', true);
       if (error) return json({ error: error.message }, 500);
-      return json({ results: (data || []).map(stripAnswerKeys) });
+      // Block-limited assignments only reach students in those blocks.
+      const student = await getStudentFromRequest(req, admin);
+      const sectionByCourse = new Map<string, string | null>();
+      const visible: Record<string, any>[] = [];
+      for (const a of data || []) {
+        if ((a.section_ids || []).length > 0) {
+          if (!sectionByCourse.has(a.course_id)) {
+            sectionByCourse.set(a.course_id, await studentSectionId(admin, student, a.course_id));
+          }
+          if (!inAudience(a, sectionByCourse.get(a.course_id) ?? null)) continue;
+        }
+        visible.push(a);
+      }
+      return json({ results: visible.map(stripAnswerKeys) });
     }
 
     if (action === 'scoreLookupList') {
@@ -122,6 +151,7 @@ Deno.serve(async (req) => {
       // Not a real column on assignments - stored in its own table, keyed to
       // the row created below.
       const { section_due_dates, ...insertData } = body.data || {};
+      insertData.section_ids = await validSectionIds(admin, insertData.course_id, insertData.section_ids);
       const { data, error } = await admin
         .from('assignments')
         .insert(insertData)
@@ -146,6 +176,15 @@ Deno.serve(async (req) => {
       if (section_due_dates !== undefined) {
         const { error: sddErr } = await replaceSectionDueDates(admin, 'assignment_id', body.id, section_due_dates);
         if (sddErr) return json({ error: sddErr }, 500);
+      }
+      // Validated against the course the row will be in after this write.
+      if ('section_ids' in updateData || updateData.course_id) {
+        let courseId = updateData.course_id;
+        if (!courseId) {
+          const { data: cur } = await admin.from('assignments').select('course_id').eq('id', body.id).maybeSingle();
+          courseId = cur?.course_id;
+        }
+        updateData.section_ids = await validSectionIds(admin, courseId, updateData.section_ids);
       }
       const { data, error } = await admin
         .from('assignments')

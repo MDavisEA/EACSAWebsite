@@ -3,13 +3,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import QuestionEditor from "./QuestionEditor";
 import DueTimeQuickPicks from "./DueTimeQuickPicks";
 import SectionDueDatesEditor from "./SectionDueDatesEditor";
+import PublishControl, { publishFields } from "./PublishControl";
+import SectionAudiencePicker from "./SectionAudiencePicker";
 
 function generateId() {
   return Math.random().toString(36).substr(2, 9);
@@ -46,12 +47,14 @@ export default function AssignmentForm({ initial, courses = [], onSave, onCancel
       ? {
           ...initial,
           due_date: toLocalInputValue(initial.due_date),
+          publish_at: toLocalInputValue(initial.publish_at),
           section_due_dates: (initial.section_due_dates || []).map((e) => ({
             section_id: e.section_id,
             due_date: toLocalInputValue(e.due_date),
           })),
           course_id: initial.course_id ?? null,
           unit_id: initial.unit_id ?? null,
+          section_ids: initial.section_ids || [],
           questions: initial.questions.map((q) => ({
             ...q,
             prompt_images: q.prompt_images || [],
@@ -66,9 +69,11 @@ export default function AssignmentForm({ initial, courses = [], onSave, onCancel
           time_limit_minutes: null,
           due_date: "",
           section_due_dates: [],
+          section_ids: [],
           course_id: initial?.course_id ?? null,
           unit_id: initial?.unit_id ?? null,
           is_active: true,
+          publish_at: "",
           reference_sheet_url: "",
         }
   );
@@ -113,7 +118,9 @@ export default function AssignmentForm({ initial, courses = [], onSave, onCancel
       ...form,
       course_id: form.course_id || null,
       unit_id: form.unit_id || null,
+      section_ids: form.section_ids || [],
       due_date: form.due_date ? new Date(form.due_date).toISOString() : null,
+      ...publishFields(form),
       section_due_dates: (form.section_due_dates || [])
         .filter((e) => e.due_date)
         .map((e) => ({ section_id: e.section_id, due_date: new Date(e.due_date).toISOString() })),
@@ -174,7 +181,7 @@ export default function AssignmentForm({ initial, courses = [], onSave, onCancel
           <Label>Course *</Label>
           <Select
             value={form.course_id || ""}
-            onValueChange={(v) => updateField("course_id", v)}
+            onValueChange={(v) => setForm((f) => ({ ...f, course_id: v, section_ids: v === f.course_id ? f.section_ids : [] }))}
           >
             <SelectTrigger>
               <SelectValue placeholder="Choose a course" />
@@ -224,19 +231,24 @@ export default function AssignmentForm({ initial, courses = [], onSave, onCancel
         </div>
       </div>
 
+      <SectionAudiencePicker
+        sections={courses.find((c) => c.id === form.course_id)?.sections || []}
+        value={form.section_ids}
+        onChange={(v) => updateField("section_ids", v)}
+      />
+
       <SectionDueDatesEditor
         sections={courses.find((c) => c.id === form.course_id)?.sections || []}
         value={form.section_due_dates}
         onChange={(v) => updateField("section_due_dates", v)}
       />
 
-      <div className="flex items-center gap-3">
-        <Switch
-          checked={form.is_active}
-          onCheckedChange={(v) => updateField("is_active", v)}
-        />
-        <Label>Active (visible to students)</Label>
-      </div>
+      <PublishControl
+        isActive={form.is_active}
+        publishAt={form.publish_at}
+        onActiveChange={(v) => updateField("is_active", v)}
+        onPublishAtChange={(v) => updateField("publish_at", v)}
+      />
 
       {/* Questions */}
       <div className="border-t pt-6">

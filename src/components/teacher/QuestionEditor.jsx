@@ -385,6 +385,8 @@ export default function QuestionEditor({ question, questionIndex, onUpdate, onRe
         {/* Answer Key for whole question (only if no parts) */}
         {question.parts.length === 0 && (
           <AnswerKeyEditor
+            keyCode={question.answer_key_code || ""}
+            onChangeCode={(v) => onUpdate("answer_key_code", v)}
             keyHtml={question.answer_key_html || ""}
             keyImageUrl={question.answer_key_image_url || ""}
             onChangeHtml={(v) => onUpdate("answer_key_html", v)}
@@ -418,6 +420,8 @@ export default function QuestionEditor({ question, questionIndex, onUpdate, onRe
               />
               <div className="mt-3">
                 <AnswerKeyEditor
+                  keyCode={p.answer_key_code || ""}
+                  onChangeCode={(v) => updatePart(pi, "answer_key_code", v)}
                   keyHtml={p.answer_key_html || ""}
                   keyImageUrl={p.answer_key_image_url || ""}
                   onChangeHtml={(v) => updatePart(pi, "answer_key_html", v)}

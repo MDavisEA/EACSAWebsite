@@ -1,12 +1,24 @@
 import React, { useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
-import { Upload, X, KeyRound } from "lucide-react";
+import { Upload, X, KeyRound, ArrowUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ReactQuill from "react-quill";
 import { QUILL_MODULES, QUILL_FORMATS } from "@/lib/quillConfig";
 import "react-quill/dist/quill.snow.css";
+import JavaCodeArea from "@/components/exam/JavaCodeArea";
+import { htmlToCode } from "@/lib/answerKey";
 
-export default function AnswerKeyEditor({ keyHtml, keyImageUrl, onChangeHtml, onChangeImageUrl }) {
+// The code goes in the same colored Java editor students answer in (Tab /
+// Shift+Tab indent, Enter keeps the indent); the formatted-text box below it
+// stays for rubric notes, and for keys written before the code editor existed.
+export default function AnswerKeyEditor({
+  keyCode,
+  keyHtml,
+  keyImageUrl,
+  onChangeCode,
+  onChangeHtml,
+  onChangeImageUrl,
+}) {
   const inputRef = useRef();
   const [uploading, setUploading] = useState(false);
 
@@ -39,15 +51,45 @@ export default function AnswerKeyEditor({ keyHtml, keyImageUrl, onChangeHtml, on
         <Label className="text-amber-700 font-semibold text-sm">Answer Key (teacher only)</Label>
       </div>
 
-      <div className="min-h-[120px]">
-        <ReactQuill
-          value={keyHtml || ""}
-          onChange={onChangeHtml}
-          modules={QUILL_MODULES}
-          formats={QUILL_FORMATS}
-          placeholder="Enter the answer key or rubric points..."
-          className="bg-white"
-        />
+      <div className="space-y-1">
+        <Label className="text-xs text-slate-500">Code</Label>
+        <div className="border border-slate-300 rounded overflow-hidden">
+          <JavaCodeArea
+            value={keyCode || ""}
+            onChange={onChangeCode}
+            placeholder="Type or paste the solution code..."
+            style={{ height: 260, resize: "vertical" }}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <Label className="text-xs text-slate-500">Notes / rubric points (optional)</Label>
+          {htmlToCode(keyHtml).trim() && !(keyCode || "").trim() && (
+            <button
+              type="button"
+              onClick={() => {
+                onChangeCode(htmlToCode(keyHtml));
+                onChangeHtml("");
+              }}
+              className="flex items-center gap-1 text-xs text-amber-700 hover:text-amber-900 underline"
+              title="Moves this text into the code editor above, as plain code"
+            >
+              <ArrowUp className="w-3 h-3" /> This is code: move it into the code editor
+            </button>
+          )}
+        </div>
+        <div className="min-h-[80px]">
+          <ReactQuill
+            value={keyHtml || ""}
+            onChange={onChangeHtml}
+            modules={QUILL_MODULES}
+            formats={QUILL_FORMATS}
+            placeholder="Rubric points or other notes..."
+            className="bg-white"
+          />
+        </div>
       </div>
 
       <div className="space-y-2">

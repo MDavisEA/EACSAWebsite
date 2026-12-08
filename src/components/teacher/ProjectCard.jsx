@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Pencil, Trash2, CopyPlus, Link2, Users, ChevronDown, ChevronUp, Copy, Check , GripVertical, Ban, Eye } from "lucide-react";
 import ProjectSubmissionViewer from "./ProjectSubmissionViewer";
 import StudentPreviewDialog from "./StudentPreviewDialog";
+import { publishStatus } from "./PublishControl";
 
 export default function ProjectCard({ project, dragHandleProps, ungradedCount = 0, onEdit, onDelete, onToggleActive, onToggleGrading, onDuplicate }) {
   const [expanded, setExpanded] = useState(false);
@@ -39,8 +40,8 @@ export default function ProjectCard({ project, dragHandleProps, ungradedCount = 
               <div>
               <div className="flex items-center gap-2 mb-1">
                 <h3 className="text-lg font-semibold">{project.title}</h3>
-                <Badge variant={project.is_active ? "default" : "secondary"}>
-                  {project.is_active ? "Active" : "Inactive"}
+                <Badge variant={publishStatus(project).variant} className={publishStatus(project).scheduled ? "border-sky-300 text-sky-700" : undefined}>
+                  {publishStatus(project).label}
                 </Badge>
                 {project.kind === "sketch" && (
                   <Badge variant="outline" className="text-violet-700 border-violet-300">Sketch</Badge>

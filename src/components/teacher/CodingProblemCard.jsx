@@ -8,6 +8,7 @@ import CodingSubmissionViewer from "./CodingSubmissionViewer";
 import CodeReviewGrader from "./CodeReviewGrader";
 import StudentPreviewDialog from "./StudentPreviewDialog";
 import GradesDialog from "./GradesDialog";
+import { publishStatus } from "./PublishControl";
 
 // Matches the two viewers: a hand-graded Coding Assignment is marked by a
 // person and keeps its mark in `score`, while an autograded Mini Problem's
@@ -57,8 +58,8 @@ export default function CodingProblemCard({ problem, ungradedCount = 0, dragHand
                     {problem.section_ids.length === 1 ? "1 section only" : `${problem.section_ids.length} sections only`}
                   </Badge>
                 )}
-                <Badge variant={problem.is_active ? "default" : "secondary"}>
-                  {problem.is_active ? "Active" : "Inactive"}
+                <Badge variant={publishStatus(problem).variant} className={publishStatus(problem).scheduled ? "border-sky-300 text-sky-700" : undefined}>
+                  {publishStatus(problem).label}
                 </Badge>
                 {problem.grading_kind === "review" ? (
                   <Badge variant="outline">Hand graded</Badge>

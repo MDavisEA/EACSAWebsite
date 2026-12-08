@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { answerKeyHtml, hasAnswerKey } from "@/lib/answerKey";
 import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -232,10 +233,7 @@ export default function GradingQueue({ open, onOpenChange, onChanged, initialSub
   const hasAnyKey =
     kind === "frq" &&
     (work?.questions || []).some(
-      (q) =>
-        q.answer_key_html ||
-        q.answer_key_image_url ||
-        (q.parts || []).some((p) => p.answer_key_html || p.answer_key_image_url)
+      (q) => hasAnswerKey(q) || (q.parts || []).some(hasAnswerKey)
     );
 
   // FRQ scores are per question and the total is their sum, matching what the
@@ -649,7 +647,7 @@ export default function GradingQueue({ open, onOpenChange, onChanged, initialSub
                             {(parts || [{ id: null, label: null }]).map((p) => {
                               const key = p.id ? `${q.id}_${p.id}` : q.id;
                               const text = (submission.responses || {})[key];
-                              const keyHtml = p.id ? p.answer_key_html : q.answer_key_html;
+                              const keyHtml = answerKeyHtml(p.id ? p : q);
                               const keyImageUrl = p.id ? p.answer_key_image_url : q.answer_key_image_url;
                               return (
                                 <div key={key}>

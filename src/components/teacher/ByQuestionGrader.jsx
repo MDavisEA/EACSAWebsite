@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { answerKeyHtml } from "@/lib/answerKey";
 import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ function buildQuestionItems(question, responses) {
       label: null,
       key: question.id,
       text: responses[question.id],
-      keyHtml: question.answer_key_html,
+      keyHtml: answerKeyHtml(question),
       keyImageUrl: question.answer_key_image_url,
     }];
   }
@@ -37,7 +38,7 @@ function buildQuestionItems(question, responses) {
     label: `Part (${p.label})`,
     key: `${question.id}_${p.id}`,
     text: responses[`${question.id}_${p.id}`],
-    keyHtml: p.answer_key_html,
+    keyHtml: answerKeyHtml(p),
     keyImageUrl: p.answer_key_image_url,
   }));
 }

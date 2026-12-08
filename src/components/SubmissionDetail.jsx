@@ -1,5 +1,6 @@
 import { baseName, groupFilesByPart } from "@/lib/processing/programs";
 import ReactMarkdown from "react-markdown";
+import { answerKeyHtml } from "@/lib/answerKey";
 import React, { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ function buildSections(sub, asgn) {
             key,
             response: sub.responses?.[key] || "",
             comment: sub.part_comments?.[key] || "",
-            answerKeyHtml: p.answer_key_html || "",
+            answerKeyHtml: answerKeyHtml(p),
             answerKeyImageUrl: p.answer_key_image_url || "",
           };
         })
@@ -33,7 +34,7 @@ function buildSections(sub, asgn) {
           key: q.id,
           response: sub.responses?.[q.id] || "",
           comment: sub.part_comments?.[q.id] || "",
-          answerKeyHtml: q.answer_key_html || "",
+          answerKeyHtml: answerKeyHtml(q),
           answerKeyImageUrl: q.answer_key_image_url || "",
         }];
     return {

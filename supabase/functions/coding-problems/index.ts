@@ -301,6 +301,7 @@ Deno.serve(async (req) => {
           course_id: body.course_id,
           unit_id: body.unit_id ?? null,
           is_active: false,
+          publish_at: null,
           // Section ids belong to the source's course.
           section_ids: [],
         })

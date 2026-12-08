@@ -163,11 +163,14 @@ Deno.serve(async (req) => {
       if (assignment_id) {
         const { data: asgn } = await admin
           .from('assignments')
-          .select('is_active, due_date, course_id')
+          .select('is_active, due_date, course_id, section_ids')
           .eq('id', assignment_id)
           .maybeSingle();
         if (!asgn) return json({ error: 'Assignment not found.' }, 404);
         if (!asgn.is_active) return json({ error: 'This assignment is no longer active.' }, 409);
+        if (!inAudience(asgn, await studentSectionId(admin, student, asgn.course_id))) {
+          return json({ error: 'Assignment not found.' }, 404);
+        }
 
         // A block with its own due date is gated on THAT date, not the
         // assignment's base one - otherwise a section given more time would

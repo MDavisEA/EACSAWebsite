@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ReactQuill from "react-quill";
 import { QUILL_MODULES, QUILL_FORMATS } from "@/lib/quillConfig";
@@ -17,6 +16,7 @@ import SampleOutputsEditor from "./SampleOutputsEditor";
 import MarkdownToolbar, { useMarkdownShortcuts } from "./MarkdownToolbar";
 import DueTimeQuickPicks from "./DueTimeQuickPicks";
 import SectionDueDatesEditor from "./SectionDueDatesEditor";
+import PublishControl, { publishFields } from "./PublishControl";
 import ProgramsEditor from "./ProgramsEditor";
 import QuestionsEditor from "./QuestionsEditor";
 import BriefEditor from "./BriefEditor";
@@ -125,6 +125,7 @@ export default function ProjectForm({ initial, courses = [], onSave, onCancel })
     onSave({
       ...form,
       due_date: form.due_date ? new Date(form.due_date).toISOString() : null,
+      ...publishFields(form),
       section_due_dates: (form.section_due_dates || [])
         .filter((e) => e.due_date)
         .map((e) => ({ section_id: e.section_id, due_date: new Date(e.due_date).toISOString() })),
@@ -521,9 +522,13 @@ export default function ProjectForm({ initial, courses = [], onSave, onCancel })
         />
       </div>
 
-      <div className="flex items-center gap-3 pt-2 border-t pt-4">
-        <Switch checked={form.is_active} onCheckedChange={(v) => updateField("is_active", v)} />
-        <Label>Active (visible to students)</Label>
+      <div className="border-t pt-4">
+        <PublishControl
+          isActive={form.is_active}
+          publishAt={form.publish_at}
+          onActiveChange={(v) => updateField("is_active", v)}
+          onPublishAtChange={(v) => updateField("publish_at", v)}
+        />
       </div>
 
       <div className="flex justify-end gap-3 pt-4 border-t">

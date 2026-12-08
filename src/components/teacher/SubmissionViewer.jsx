@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { answerKeyHtml, hasAnswerKey } from "@/lib/answerKey";
 import { base44 } from "@/api/base44Client";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -200,7 +201,7 @@ export default function SubmissionViewer({ assignment, onGraded }) {
               label: `Part (${p.label})`,
               key,
               text: responses[key],
-              keyHtml: p.answer_key_html,
+              keyHtml: answerKeyHtml(p),
               keyImageUrl: p.answer_key_image_url,
             };
           })
@@ -208,7 +209,7 @@ export default function SubmissionViewer({ assignment, onGraded }) {
             label: null,
             key: q.id,
             text: responses[q.id],
-            keyHtml: q.answer_key_html,
+            keyHtml: answerKeyHtml(q),
             keyImageUrl: q.answer_key_image_url,
           }];
       if (!parts) matched.add(q.id);
@@ -227,8 +228,7 @@ export default function SubmissionViewer({ assignment, onGraded }) {
   };
 
   const hasAnyKey = (assignment.questions || []).some(
-    (q) => q.answer_key_html || q.answer_key_image_url ||
-      (q.parts || []).some((p) => p.answer_key_html || p.answer_key_image_url)
+    (q) => hasAnswerKey(q) || (q.parts || []).some(hasAnswerKey)
   );
 
   if (loading) {
