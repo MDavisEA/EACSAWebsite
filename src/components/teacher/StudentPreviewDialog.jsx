@@ -12,6 +12,7 @@ import { googleDocEmbedUrl } from "@/lib/googleDoc";
 import SampleOutputs from "@/components/SampleOutputs";
 import { QuestionPrompt } from "@/components/exam/QuestionPanel";
 import SketchWorkspace from "@/components/SketchWorkspace";
+import ExamPage from "@/pages/ExamPage";
 import CodeFontSizeControl from "@/components/CodeFontSizeControl";
 import { useCodeFontSize } from "@/lib/useCodeFontSize";
 
@@ -64,12 +65,21 @@ export default function StudentPreviewDialog({ open, onOpenChange, kind, itemId,
   // off saving and turning in; everything else is the real thing, fed by the same
   // sanitized payload (so anything the server hides from students is absent here).
   const showSketchPage = open && kind === "project" && data?.kind === "sketch";
+  // Same idea for an FRQ: the real exam screen (question beside the editor).
+  const showExamPage = open && kind === "frq" && !!data;
   useEffect(() => {
-    if (!showSketchPage) return undefined;
+    if (!showSketchPage && !showExamPage) return undefined;
     const onKey = (e) => { if (e.key === "Escape") onOpenChange(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showSketchPage, onOpenChange]);
+  }, [showSketchPage, showExamPage, onOpenChange]);
+  if (showExamPage) {
+    return (
+      <div className="fixed inset-0 z-[60] bg-white">
+        <ExamPage key={data.id} previewAssignment={data} onExitPreview={() => onOpenChange(false)} />
+      </div>
+    );
+  }
   if (showSketchPage) {
     return (
       <div className="fixed inset-0 z-[60] bg-white">

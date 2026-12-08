@@ -12,14 +12,19 @@ import QuestionNavigator from "@/components/exam/QuestionNavigator";
 import ReferenceSheet from "@/components/exam/ReferenceSheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-export default function ExamPage() {
+// `previewAssignment` turns this into the teacher's "Preview as student": the
+// real exam screen, fed the same answer-key-stripped payload a student gets
+// (assignments/examGet), but with no sign-in, no submission row, nothing saved
+// (not even to localStorage), a clock that doesn't run, and Submit switched off.
+export default function ExamPage({ previewAssignment = null, onExitPreview } = {}) {
+  const preview = !!previewAssignment;
   const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const assignmentId = urlParams.get("id");
   const { session, user, loading: sessionLoading } = useGoogleSession();
-  const studentName = user?.user_metadata?.full_name || user?.email || "";
+  const studentName = preview ? "Student preview" : user?.user_metadata?.full_name || user?.email || "";
 
-  const localStorageKey = assignmentId && user
+  const localStorageKey = !preview && assignmentId && user
     ? `exam_responses_${assignmentId}_${user.id}`
     : null;
 
@@ -50,6 +55,7 @@ export default function ExamPage() {
   const startedAtRef = useRef(Date.now());
   const [splitPercent, setSplitPercent] = useState(50);
   const [recoveredDraft, setRecoveredDraft] = useState(false);
+  const [previewNotice, setPreviewNotice] = useState("");
 
   // Refs so callbacks always have fresh data without stale closures
   const responsesRef = useRef(responses);
@@ -77,6 +83,14 @@ export default function ExamPage() {
   }, []);
 
   useEffect(() => {
+    if (preview) {
+      const a = previewAssignment;
+      setAssignment(a);
+      if (a.questions?.[0]?.parts?.length > 0) setCurrentPartId(a.questions[0].parts[0].id);
+      if (a.time_limit_minutes) setTimeRemaining(a.time_limit_minutes * 60);
+      setLoading(false);
+      return;
+    }
     if (sessionLoading) return;
     if (!assignmentId || !session) {
       navigate("/");
@@ -228,7 +242,7 @@ export default function ExamPage() {
 
   // Timer
   useEffect(() => {
-    if (timeRemaining == null) return;
+    if (timeRemaining == null || preview) return;
     if (timeRemaining <= 0) {
       handleSubmit();
       return;
@@ -274,18 +288,23 @@ export default function ExamPage() {
     setResponses((prev) => {
       const updated = { ...prev, [key]: value };
       responsesRef.current = updated;
-      isDirtyRef.current = true;
+      if (!preview) isDirtyRef.current = true;
       persistLocal(updated);
       return updated;
     });
   };
 
   const handleGoHome = () => {
+    if (preview) { onExitPreview?.(); return; }
     saveToDb();
     navigate("/");
   };
 
   const handleSubmitClick = () => {
+    if (preview) {
+      setPreviewNotice("This is a preview - a student would get the submit confirmation here. Nothing is turned in.");
+      return;
+    }
     const hasAnyContent = Object.values(responses).some((v) => v?.trim());
     if (!hasAnyContent) {
       setShowBlankWarning(true);
@@ -365,8 +384,21 @@ export default function ExamPage() {
         onToggleDirections={() => setShowDirections(!showDirections)}
         hasTimer={!!assignment.time_limit_minutes}
         onOpenReference={() => setShowReference(true)}
-        onGoHome={() => setShowLeaveConfirm(true)}
+        onGoHome={() => (preview ? onExitPreview?.() : setShowLeaveConfirm(true))}
       />
+
+      {preview && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between gap-4 flex-shrink-0">
+          <span className="text-sm text-amber-900">
+            <strong>Preview as student</strong> - exactly what students see. Answer keys are not
+            sent; nothing you type is saved{assignment.time_limit_minutes ? " and the timer does not run" : ""}.
+            {previewNotice && <span className="ml-2 font-medium">{previewNotice}</span>}
+          </span>
+          <Button size="sm" variant="outline" onClick={() => onExitPreview?.()}>
+            Close preview
+          </Button>
+        </div>
+      )}
 
       {/* Draft recovered banner */}
       {recoveredDraft && (
